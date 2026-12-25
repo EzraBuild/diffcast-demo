@@ -1,0 +1,11 @@
+name: Token shape (temporary)
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  shape:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          T: ${{ github.token }}
+        run: echo "prefix ${T:0:4} length ${#T} dots $(tr -cd . <<< "$T" | wc -c)"
