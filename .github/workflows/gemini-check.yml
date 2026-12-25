@@ -1,0 +1,33 @@
+name: Gemini check (temporary)
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
+      API: https://generativelanguage.googleapis.com/v1beta
+    steps:
+      - name: Key shape (no value)
+        run: echo "length ${#KEY}, starts with ${KEY:0:3}"
+      - name: List models
+        run: |
+          curl -sS -m 30 -o models.json -w "HTTP %{http_code} in %{time_total}s\n" -H "x-goog-api-key: $KEY" "$API/models?pageSize=200"
+          jq -r '.error.message // empty' models.json
+          jq -r '[.models[]?.name | select(test("gemini-3"))] | join(", ")' models.json
+      - name: One plain call
+        run: |
+          body='{"contents":[{"parts":[{"text":"Reply with the word ok."}]}]}'
+          curl -sS -m 150 -o plain.json -w "HTTP %{http_code}, first byte %{time_starttransfer}s, total %{time_total}s\n" -H "x-goog-api-key: $KEY" -H "content-type: application/json" -d "$body" "$API/models/gemini-3.8-flash:generateContent"
+          jq -r '.error | if . then "\(.code) \(.status): \(.message)" else empty end' plain.json
+          jq -r '.candidates[0].content.parts[0].text // empty' plain.json | head -c 200; echo
+          jq -c '.usageMetadata // empty' plain.json
+      - name: One streamed call
+        run: |
+          body='{"contents":[{"parts":[{"text":"Count from 1 to 40, one number per line."}]}]}'
+          curl -sS -N -m 150 -o stream.txt -w "HTTP %{http_code}, first byte %{time_starttransfer}s, total %{time_total}s\n" -H "x-goog-api-key: $KEY" -H "content-type: application/json" -d "$body" "$API/models/gemini-3.8-flash:streamGenerateContent?alt=sse"
+          echo "events: $(grep -c '^data:' stream.txt)"
+          grep -m3 -o '"message": *"[^"]*"' stream.txt || true
+          head -c 300 stream.txt | grep -v -i key; echo
