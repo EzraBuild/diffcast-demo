@@ -40,14 +40,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: EzraBuild/diffcast@v1
+      - uses: EzraBuild/diffcast@846860b49dace732ba992b82c1c6302d03c9ac43 # Temporary: testing the model fallback before release
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           # or Gemini, which has a free tier. Google may use free-tier content to improve
           # its products, so use a paid key for private code. Claude is used when both are set.
           google-api-key: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
-          # Temporary: gemini-3.8-flash answers 503 "high demand" on 2026-12-25.
-          model: gemini-3-flash-preview
           # Optional: a paid ElevenLabs voice instead of the free one.
           # elevenlabs-api-key: ${{ secrets.ELEVENLABS_API_KEY }}
           # elevenlabs-voice: your-voice-id
