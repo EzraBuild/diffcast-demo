@@ -1,0 +1,25 @@
+name: Gemini check (temporary)
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
+      API: https://generativelanguage.googleapis.com/v1beta
+    steps:
+      - name: Structured output per model, twice
+        run: |
+          text=$(printf 'Line %s of a pull request diff: the function paginate(items, size) now uses Math.ceil.\n' $(seq 1 120))
+          body=$(jq -n --arg t "$text" '{contents:[{parts:[{text:("Summarize this change as JSON with a title and three short sentences.\n\n" + $t)}]}], generationConfig:{responseMimeType:"application/json", responseSchema:{type:"OBJECT", properties:{title:{type:"STRING"}, sentences:{type:"ARRAY", items:{type:"STRING"}}}, required:["title","sentences"]}}}')
+          for round in 1 2; do
+            for m in gemini-3.8-flash gemini-3.6-flash gemini-3.5-flash-lite gemini-3.1-flash-lite gemini-3-flash-preview gemini-flash-latest; do
+              r=$(curl -sS -m 120 -o out.json -w "HTTP %{http_code}, %{time_total}s" -H "x-goog-api-key: $KEY" -H "content-type: application/json" -d "$body" "$API/models/$m:generateContent" 2>&1)
+              err=$(jq -r '.error | if . then "\(.code): \(.message)" else empty end' out.json 2>/dev/null | head -c 120)
+              ver=$(jq -r '.modelVersion // empty' out.json 2>/dev/null)
+              ok=$(jq -r '.candidates[0].content.parts[0].text // empty' out.json 2>/dev/null | jq -r '.sentences | length' 2>/dev/null)
+              echo "round $round $m: $r version=$ver sentences=$ok $err"
+            done
+          done
