@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: EzraBuild/diffcast@v1
+      - uses: EzraBuild/diffcast@c1bcbe1cdd42977f8baa5bbed09b9d18abc84013
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           # or Gemini, which has a free tier. Google may use free-tier content to improve
