@@ -19,3 +19,14 @@ test("login refuses a wrong password", async () => {
   const res = await handle(new Request("http://x/login", { method: "POST", body }));
   assert.equal(res.status, 401);
 });
+
+test("login is blocked after 5 wrong passwords", async () => {
+  const login = (password: string) => {
+    const body = JSON.stringify({ user: "kim", password });
+    return handle(new Request("http://x/login", { method: "POST", body }));
+  };
+  for (let i = 0; i < 5; i++) assert.equal((await login("nope")).status, 401);
+  const blocked = await login("nope");
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get("Retry-After")) > 0);
+});
