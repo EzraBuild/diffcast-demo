@@ -10,6 +10,8 @@ export async function handle(req: Request): Promise<Response> {
   if (url.pathname !== "/notes") return Response.json({ error: "Not found" }, { status: 404 });
   if (req.method === "POST") {
     const { text } = await req.json();
+    if (typeof text !== "string" || !text.trim())
+      return Response.json({ error: "A note needs some text" }, { status: 400 });
     return Response.json(addNote(owner, text), { status: 201 });
   }
   const page = Number(url.searchParams.get("page") ?? 1);

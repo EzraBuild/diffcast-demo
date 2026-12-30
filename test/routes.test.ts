@@ -19,3 +19,13 @@ test("login refuses a wrong password", async () => {
   const res = await handle(new Request("http://x/login", { method: "POST", body }));
   assert.equal(res.status, 401);
 });
+
+test("refuses a note without text", async () => {
+  const post = (text: unknown) =>
+    handle(
+      new Request("http://x/notes", { method: "POST", headers: { "x-user": "sam" }, body: JSON.stringify({ text }) }),
+    );
+  assert.equal((await post("   ")).status, 400);
+  assert.equal((await post(42)).status, 400);
+  assert.equal((await post("milk")).status, 201);
+});
